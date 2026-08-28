@@ -6,6 +6,7 @@ import Signup from './components/Signup';
 import Login from './components/Login';
 import ProfileForm from './components/ProfileForm'; // <-- Imported Profile Form
 import ResumeAnalyzer from './components/ResumeAnalyzer'; // <-- Imported Resume Analyzer
+import JobMatches from './components/JobMatches'; // <-- Imported Job Matcher
 import { db } from './firebase';
 import { ref, onValue } from 'firebase/database';
 
@@ -45,6 +46,9 @@ function Dashboard() {
         <Link to="/analyze" style={{ padding: '10px', backgroundColor: '#3b82f6', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
           Analyze My Resume
         </Link>
+        <Link to="/jobs" style={{ padding: '10px', backgroundColor: '#10b981', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
+          Find Live Jobs
+        </Link>
         <button 
           onClick={logout} 
           style={{ padding: '10px', backgroundColor: '#e74c3c', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
@@ -66,7 +70,7 @@ function Home() {
       {currentUser ? (
         <div>
           <p>You are logged in as {currentUser.email}</p>
-          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link to="/dashboard" style={{ display: 'inline-block', padding: '10px 20px', backgroundColor: '#3498db', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
               Go to Dashboard
             </Link>
@@ -75,6 +79,9 @@ function Home() {
             </Link>
             <Link to="/analyze" style={{ display: 'inline-block', padding: '10px 20px', backgroundColor: '#3b82f6', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
               Analyze Resume
+            </Link>
+            <Link to="/jobs" style={{ display: 'inline-block', padding: '10px 20px', backgroundColor: '#10b981', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
+              Live Jobs
             </Link>
           </div>
         </div>
@@ -102,6 +109,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/profile" element={<ProfileForm />} />
           <Route path="/analyze" element={<ResumeAnalyzer />} />
+          <Route path="/jobs" element={<JobMatches />} />
           
           {/* Protected Route Example */}
           <Route 
