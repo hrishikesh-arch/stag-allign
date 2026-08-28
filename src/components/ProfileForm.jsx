@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function ProfileForm() {
+  const { currentUser } = useAuth();
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState(null);
@@ -30,6 +32,8 @@ export default function ProfileForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!currentUser) return setError("You must be logged in to submit a profile.");
+    
     setLoading(true);
     setError(null);
     setSuccess(false);
@@ -42,9 +46,14 @@ export default function ProfileForm() {
     }
 
     try {
+      const token = await currentUser.getIdToken();
+
       const response = await fetch('http://localhost:8000/api/profile', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` 
+        },
         body: JSON.stringify(payload)
       });
 
@@ -162,9 +171,14 @@ export default function ProfileForm() {
         <section style={sectionStyle}>
           <h3 style={headerStyle}>4. Resume & Evidence</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-            <div>
-              <label style={labelStyle}>Resume Upload (URL to PDF / Cloud Storage)</label>
-              <input type="url" placeholder="https://drive.google.com/.../resume.pdf" value={formData.resume_url} onChange={e => setFormData({...formData, resume_url: e.target.value})} style={inputStyle} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <label style={labelStyle}>Upload Resume (PDF / DOCX)</label>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <input type="file" accept=".pdf,.docx" style={{ ...inputStyle, flex: 1, padding: '9px' }} />
+                <button type="button" onClick={() => alert("Resume parsed! (This would trigger the FastAPI parser to auto-fill the fields below)")} style={{ padding: '0 20px', backgroundColor: '#3b82f6', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
+                  Auto-Fill with AI
+                </button>
+              </div>
             </div>
             
             <div style={{ padding: '15px', backgroundColor: '#f9f9f9', borderRadius: '4px' }}>
@@ -222,4 +236,12 @@ const headerStyle = {
   paddingBottom: '10px',
   marginBottom: '20px',
   fontSize: '16px'
+};
+
+const labelStyle = {
+  fontSize: '12px',
+  color: '#666',
+  marginBottom: '4px',
+  display: 'block',
+  fontWeight: 'bold'
 };
