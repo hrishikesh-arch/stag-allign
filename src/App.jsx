@@ -5,6 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Signup from './components/Signup';
 import Login from './components/Login';
 import ProfileForm from './components/ProfileForm'; // <-- Imported Profile Form
+import ResumeAnalyzer from './components/ResumeAnalyzer'; // <-- Imported Resume Analyzer
 import { db } from './firebase';
 import { ref, onValue } from 'firebase/database';
 
@@ -37,9 +38,12 @@ function Dashboard() {
         </div>
       )}
       
-      <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+      <div style={{ display: 'flex', gap: '10px', marginTop: '20px', flexWrap: 'wrap' }}>
         <Link to="/profile" style={{ padding: '10px', backgroundColor: '#000', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
           Complete Full Profile
+        </Link>
+        <Link to="/analyze" style={{ padding: '10px', backgroundColor: '#3b82f6', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
+          Analyze My Resume
         </Link>
         <button 
           onClick={logout} 
@@ -69,6 +73,9 @@ function Home() {
             <Link to="/profile" style={{ display: 'inline-block', padding: '10px 20px', backgroundColor: '#000', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
               Fill Profile Data
             </Link>
+            <Link to="/analyze" style={{ display: 'inline-block', padding: '10px 20px', backgroundColor: '#3b82f6', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
+              Analyze Resume
+            </Link>
           </div>
         </div>
       ) : (
@@ -94,6 +101,7 @@ function App() {
           <Route path="/signup" element={<Signup />} />
           <Route path="/login" element={<Login />} />
           <Route path="/profile" element={<ProfileForm />} />
+          <Route path="/analyze" element={<ResumeAnalyzer />} />
           
           {/* Protected Route Example */}
           <Route 
