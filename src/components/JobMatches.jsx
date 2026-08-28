@@ -1,4 +1,7 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
+
+const JOB_MATCHES_ENDPOINT = import.meta.env.VITE_JOB_MATCHES_ENDPOINT ?? 'http://localhost:8000/api/jobs/matches';
+const commaSeparatedValues = (value) => value.split(',').map((item) => item.trim());
 
 export default function JobMatches() {
   const [request, setRequest] = useState({
@@ -11,7 +14,7 @@ export default function JobMatches() {
   const [results, setResults] = useState(null);
   const [error, setError] = useState(null);
 
-  const handleAnalyze = async (e) => {
+  const handleAnalyze = useCallback(async (e) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
@@ -19,12 +22,12 @@ export default function JobMatches() {
 
     const payload = {
       domain_interest: request.domain_interest,
-      skills: request.skills.split(',').map(s => s.trim()),
-      preferred_locations: request.preferred_locations.split(',').map(s => s.trim())
+      skills: commaSeparatedValues(request.skills),
+      preferred_locations: commaSeparatedValues(request.preferred_locations)
     };
 
     try {
-      const response = await fetch('http://localhost:8000/api/jobs/matches', {
+      const response = await fetch(JOB_MATCHES_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -39,7 +42,7 @@ export default function JobMatches() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [request]);
 
   return (
     <div style={{ maxWidth: '1000px', margin: '40px auto', padding: '30px', fontFamily: 'sans-serif' }}>
@@ -130,9 +133,13 @@ export default function JobMatches() {
                       </div>
                     )}
 
-                    <a href={job.linkedin_job_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', padding: '8px 16px', backgroundColor: '#000', color: '#fff', textDecoration: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: 'bold' }}>
-                      View on LinkedIn
-                    </a>
+                    {job.linkedin_job_url ? (
+                      <a href={job.linkedin_job_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', padding: '8px 16px', backgroundColor: '#000', color: '#fff', textDecoration: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: 'bold' }}>
+                        View on LinkedIn
+                      </a>
+                    ) : (
+                      <span style={{ color: '#6b7280', fontSize: '14px' }}>LinkedIn job link unavailable</span>
+                    )}
                   </div>
                 ))}
               </div>

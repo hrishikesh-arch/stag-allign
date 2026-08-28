@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 
+const RESUME_ANALYSIS_ENDPOINT = import.meta.env.VITE_RESUME_ANALYSIS_ENDPOINT ?? 'http://localhost:8000/api/analyze-resume';
+const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+
 export default function ResumeAnalyzer() {
   const [formData, setFormData] = useState({
-    job_description: '',
-    linkedin_url: '',
-    github_url: '',
-    codolio_url: ''
+    job_description: ''
   });
+  const [resume, setResume] = useState(null);
 
   const [loadingStep, setLoadingStep] = useState(0); // 0=idle, 1=scraping, 2=analyzing, 3=done
   const [results, setResults] = useState(null);
@@ -20,20 +21,28 @@ export default function ResumeAnalyzer() {
     e.preventDefault();
     setError(null);
     setResults(null);
-    setLoadingStep(1); // Start scraping simulation
-
-    // After 1.5 seconds, switch to "Analyzing AI" phase
-    setTimeout(() => setLoadingStep(2), 1500);
+    if (!resume) {
+      setError('Upload your resume as a PDF or DOCX file.');
+      return;
+    }
+    if (resume.size > MAX_RESUME_BYTES) {
+      setError('Your resume must be 5 MB or smaller.');
+      return;
+    }
+    setLoadingStep(2);
 
     try {
-      const response = await fetch('http://localhost:8000/api/analyze-cv', {
+      const payload = new FormData();
+      payload.append('job_description', formData.job_description);
+      payload.append('resume', resume);
+      const response = await fetch(RESUME_ANALYSIS_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: payload
       });
 
       if (!response.ok) {
-        throw new Error("Failed to analyze CV. Please check your URLs.");
+        const responseBody = await response.json().catch(() => ({}));
+        throw new Error(responseBody.detail ?? 'Unable to analyze this resume.');
       }
 
       const data = await response.json();
@@ -49,7 +58,7 @@ export default function ResumeAnalyzer() {
     <div style={{ maxWidth: '900px', margin: '40px auto', padding: '30px', fontFamily: 'sans-serif' }}>
       <h2 style={{ textAlign: 'center', marginBottom: '10px' }}>AI Resume & Profile Analyzer</h2>
       <p style={{ textAlign: 'center', color: '#666', marginBottom: '40px' }}>
-        Paste the target Job Description and your profiles. We'll scrape the web and tell you exactly what you're missing.
+        Upload your resume and paste a target Job Description for a private, on-device keyword and skills comparison.
       </p>
 
       {error && <div style={{ backgroundColor: '#fee2e2', color: '#991b1b', padding: '15px', borderRadius: '6px', marginBottom: '20px' }}>{error}</div>}
@@ -73,18 +82,15 @@ export default function ResumeAnalyzer() {
             </div>
 
             <div>
-              <label style={labelStyle}>LinkedIn URL</label>
-              <input type="url" name="linkedin_url" required placeholder="https://linkedin.com/in/yourprofile" value={formData.linkedin_url} onChange={handleChange} style={inputStyle} />
-            </div>
-
-            <div>
-              <label style={labelStyle}>GitHub URL</label>
-              <input type="url" name="github_url" required placeholder="https://github.com/yourusername" value={formData.github_url} onChange={handleChange} style={inputStyle} />
-            </div>
-
-            <div>
-              <label style={labelStyle}>Codolio URL (Optional)</label>
-              <input type="url" name="codolio_url" placeholder="https://codolio.com/profile/..." value={formData.codolio_url} onChange={handleChange} style={inputStyle} />
+              <label style={labelStyle}>Resume (PDF or DOCX, max 5 MB)</label>
+              <input
+                type="file"
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                required
+                onChange={(event) => setResume(event.target.files?.[0] ?? null)}
+                style={inputStyle}
+              />
+              {resume && <p style={{ margin: '8px 0 0', color: '#4b5563', fontSize: '13px' }}>Selected: {resume.name}</p>}
             </div>
 
             <button 
@@ -92,7 +98,7 @@ export default function ResumeAnalyzer() {
               type="submit" 
               style={{ ...btnStyle, backgroundColor: loadingStep > 0 ? '#999' : '#000' }}
             >
-              {loadingStep === 0 ? 'Run Deep Analysis' : loadingStep === 1 ? '🔍 Scraping Profiles via Apify...' : '🧠 LLM Cross-Referencing JD...'}
+              {loadingStep === 0 ? 'Analyze Resume' : '🧠 Comparing Resume to Job Description...'}
             </button>
           </form>
         </div>
@@ -103,18 +109,16 @@ export default function ResumeAnalyzer() {
           {loadingStep === 0 && !results && (
             <div style={{ margin: 'auto', color: '#999', textAlign: 'center' }}>
               <h3>Awaiting Input</h3>
-              <p>Fill out the form and hit analyze to see your results.</p>
+              <p>Upload a resume, add a job description, and run the analysis.</p>
             </div>
           )}
 
           {(loadingStep === 1 || loadingStep === 2) && (
             <div style={{ margin: 'auto', textAlign: 'center' }}>
-              <div style={{ fontSize: '40px', marginBottom: '20px' }}>{loadingStep === 1 ? '🕷️' : '🤖'}</div>
-              <h3 style={{ color: '#000' }}>{loadingStep === 1 ? 'Scraping Web Data' : 'AI Analysis in Progress'}</h3>
+              <div style={{ fontSize: '40px', marginBottom: '20px' }}>🤖</div>
+              <h3 style={{ color: '#000' }}>Resume Analysis in Progress</h3>
               <p style={{ color: '#666' }}>
-                {loadingStep === 1 
-                  ? 'Fetching your LinkedIn history and GitHub repos to cross-reference with trending job data...' 
-                  : 'Mapping your skills against the Job Description to find critical gaps...'}
+                Extracting resume text in memory and mapping it against the Job Description.
               </p>
             </div>
           )}
@@ -146,20 +150,20 @@ export default function ResumeAnalyzer() {
 
               <div>
                 <h4 style={{ color: '#047857', marginBottom: '10px' }}>Resume Improvement Points</h4>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                <ul style={{ margin: 0, paddingLeft: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {results.improvement_points.map((pt, i) => (
-                    <div key={i} style={{ padding: '15px', backgroundColor: '#fff', border: '1px solid #d1d5db', borderRadius: '6px' }}>
-                      <strong style={{ fontSize: '13px', color: '#6b7280', textTransform: 'uppercase' }}>{pt.category}</strong>
-                      <p style={{ margin: '8px 0', fontSize: '14px' }}>{pt.suggestion}</p>
+                    <li key={i} style={{ padding: '12px 14px', backgroundColor: '#fff', border: '1px solid #d1d5db', borderRadius: '6px' }}>
+                      <strong style={{ fontSize: '13px', color: '#047857', textTransform: 'uppercase' }}>{pt.category}: </strong>
+                      <span style={{ fontSize: '14px', color: '#334155', lineHeight: '1.5' }}>{pt.suggestion}</span>
                       {pt.original_text && pt.improved_text && (
                         <div style={{ marginTop: '10px', fontSize: '13px', backgroundColor: '#f9fafb', padding: '10px', borderRadius: '4px' }}>
                           <div style={{ color: '#991b1b', textDecoration: 'line-through', marginBottom: '4px' }}>{pt.original_text}</div>
                           <div style={{ color: '#166534' }}>✨ {pt.improved_text}</div>
                         </div>
                       )}
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
 
             </div>
