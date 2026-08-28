@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Signup from './components/Signup';
 import Login from './components/Login';
+import ProfileForm from './components/ProfileForm'; // <-- Imported Profile Form
 import { db } from './firebase';
 import { ref, onValue } from 'firebase/database';
 
@@ -35,13 +36,18 @@ function Dashboard() {
           <p>Account Created: {new Date(profile.createdAt).toLocaleDateString()}</p>
         </div>
       )}
-
-      <button 
-        onClick={logout} 
-        style={{ padding: '10px', backgroundColor: '#e74c3c', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-      >
-        Log Out
-      </button>
+      
+      <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
+        <Link to="/profile" style={{ padding: '10px', backgroundColor: '#000', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
+          Complete Full Profile
+        </Link>
+        <button 
+          onClick={logout} 
+          style={{ padding: '10px', backgroundColor: '#e74c3c', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+        >
+          Log Out
+        </button>
+      </div>
     </div>
   );
 }
@@ -56,9 +62,14 @@ function Home() {
       {currentUser ? (
         <div>
           <p>You are logged in as {currentUser.email}</p>
-          <Link to="/dashboard" style={{ display: 'inline-block', padding: '10px 20px', backgroundColor: '#3498db', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
-            Go to Dashboard
-          </Link>
+          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+            <Link to="/dashboard" style={{ display: 'inline-block', padding: '10px 20px', backgroundColor: '#3498db', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
+              Go to Dashboard
+            </Link>
+            <Link to="/profile" style={{ display: 'inline-block', padding: '10px 20px', backgroundColor: '#000', color: 'white', textDecoration: 'none', borderRadius: '4px' }}>
+              Fill Profile Data
+            </Link>
+          </div>
         </div>
       ) : (
         <div style={{ display: 'flex', gap: '20px', justifyContent: 'center' }}>
@@ -82,6 +93,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/profile" element={<ProfileForm />} />
           
           {/* Protected Route Example */}
           <Route 
