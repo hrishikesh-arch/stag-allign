@@ -1,18 +1,41 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Signup from './components/Signup';
 import Login from './components/Login';
+import { db } from './firebase';
+import { ref, onValue } from 'firebase/database';
 
 // A simple dashboard component to test the protected route
 function Dashboard() {
   const { currentUser, logout } = useAuth();
+  const [profile, setProfile] = useState(null);
   
+  useEffect(() => {
+    if (currentUser) {
+      const userRef = ref(db, 'users/' + currentUser.uid);
+      const unsubscribe = onValue(userRef, (snapshot) => {
+        const data = snapshot.val();
+        setProfile(data);
+      });
+      return () => unsubscribe();
+    }
+  }, [currentUser]);
+
   return (
     <div style={{ maxWidth: '600px', margin: '40px auto', padding: '20px', border: '1px solid #ccc', borderRadius: '8px' }}>
       <h1>Dashboard (Protected)</h1>
       <p>Welcome, {currentUser.email}!</p>
+      
+      {profile && (
+        <div style={{ padding: '15px', backgroundColor: '#f9f9f9', borderRadius: '5px', marginBottom: '20px' }}>
+          <strong>Your Profile Data from Realtime Database:</strong>
+          <p>Role: <span style={{ color: '#2ecc71', fontWeight: 'bold' }}>{profile.role === 'job_seeker' ? 'Job Seeker' : 'Employer'}</span></p>
+          <p>Account Created: {new Date(profile.createdAt).toLocaleDateString()}</p>
+        </div>
+      )}
+
       <button 
         onClick={logout} 
         style={{ padding: '10px', backgroundColor: '#e74c3c', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}

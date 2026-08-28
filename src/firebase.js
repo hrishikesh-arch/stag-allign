@@ -12,7 +12,10 @@ const firebaseConfig = {
   measurementId: "G-PSN17QSTL1"
 };
 
+import { getDatabase } from 'firebase/database';
+
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+export const db = getDatabase(app);
 export default app;

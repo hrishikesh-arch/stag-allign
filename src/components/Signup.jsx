@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
+import { db } from '../firebase';
+import { ref, set } from 'firebase/database';
 
 export default function Signup() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [role, setRole] = useState('job_seeker'); // Default role
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { signup } = useAuth();
@@ -25,8 +28,18 @@ export default function Signup() {
     try {
       setError('');
       setLoading(true);
-      await signup(email, password);
-      navigate('/'); // Redirect to dashboard after successful signup
+      // 1. Create the user in Firebase Auth
+      const userCredential = await signup(email, password);
+      const user = userCredential.user;
+
+      // 2. Save the user's profile to the Realtime Database
+      await set(ref(db, 'users/' + user.uid), {
+        email: user.email,
+        role: role,
+        createdAt: new Date().toISOString()
+      });
+
+      navigate('/'); // Redirect to dashboard after success
     } catch (err) {
       console.error("Signup error:", err);
       // Map Firebase error codes to user-friendly messages
@@ -74,6 +87,16 @@ export default function Signup() {
           onChange={(e) => setPasswordConfirm(e.target.value)} 
           style={{ padding: '10px', borderRadius: '4px', border: '1px solid #ccc' }}
         />
+        
+        <select 
+          value={role} 
+          onChange={(e) => setRole(e.target.value)}
+          style={{ padding: '10px', borderRadius: '4px', border: '1px solid #ccc' }}
+        >
+          <option value="job_seeker">I am looking for a job</option>
+          <option value="employer">I want to hire people</option>
+        </select>
+
         <button disabled={loading} type="submit" style={{ padding: '12px', cursor: loading ? 'not-allowed' : 'pointer', backgroundColor: '#3498db', color: 'white', border: 'none', borderRadius: '4px', fontWeight: 'bold' }}>
           {loading ? 'Creating Account...' : 'Sign Up'}
         </button>
